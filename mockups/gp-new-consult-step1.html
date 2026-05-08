@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Consultation — Step 1</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+<div class="flex min-h-screen">
+  <aside class="w-60 min-h-screen bg-white border-r border-gray-200 flex flex-col fixed top-0 left-0">
+    <div class="p-5 border-b border-gray-100"><div class="flex items-center gap-2.5"><div class="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></div><span class="font-bold text-gray-900">Health Portal</span></div></div>
+    <nav class="flex-1 p-3"><a href="gp-dashboard.html" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>My Patients</a></nav>
+    <div class="p-3 border-t border-gray-100"><div class="px-3 py-2"><p class="text-xs font-medium text-gray-900">Dr. Sarah Mitchell</p></div></div>
+  </aside>
+
+  <main class="flex-1 ml-60 p-8">
+    <a href="gp-patient-consultations.html" class="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 mb-6"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>Back to James Okafor</a>
+    <h1 class="text-xl font-bold text-gray-900 mb-6">New Consultation — James Okafor</h1>
+
+    <div class="max-w-2xl space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Paste your consultation notes</label>
+        <p class="text-xs text-gray-400 mb-2">This will not be shown to the patient. AI will generate a patient-friendly version.</p>
+        <textarea rows="14" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none bg-white" placeholder="Paste raw consultation notes here…">Patient presented for annual check-up. BP 135/85 — slightly elevated. Cholesterol not tested recently, ordering fasting lipids. Weight stable at 84kg. No new complaints. Reviewed current medications — tolerating Ramipril well. Starting low-dose aspirin 100mg daily given CV risk profile. Referral to cardiologist (Dr. Chen) given strong family history of heart disease. Discussed diet: reduce sodium, increase fruit and veg. Exercise: aim 30 min brisk walk daily. Follow up in 6 weeks post blood results.</textarea>
+      </div>
+      <div class="flex justify-end">
+        <a href="gp-new-consult-step2.html" class="px-5 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+          Generate summary →
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

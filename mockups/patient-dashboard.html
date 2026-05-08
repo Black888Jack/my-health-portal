@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient Dashboard — Health Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-gray-200 px-5 py-4 flex items-center justify-between sticky top-0 z-10">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 bg-indigo-600 rounded-md flex items-center justify-center"><svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></div>
+      <span class="font-bold text-gray-900 text-sm">Health Portal</span>
+    </div>
+    <nav class="flex items-center gap-5 text-sm">
+      <a href="patient-dashboard.html" class="font-medium text-indigo-600">Home</a>
+      <a href="patient-consultations.html" class="text-gray-500 hover:text-gray-700">Consultations</a>
+      <a href="patient-profile.html" class="text-gray-500 hover:text-gray-700">Profile</a>
+      <span class="text-gray-200">|</span>
+      <span class="text-gray-400 text-xs">James Okafor</span>
+    </nav>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- Greeting -->
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Hello, James</h1>
+      <p class="text-gray-400 text-sm mt-1">Friday, 9 May 2026</p>
+    </div>
+
+    <!-- Action Plan -->
+    <section>
+      <h2 class="text-base font-semibold text-gray-900 mb-3">My Action Plan</h2>
+      <div class="space-y-3">
+
+        <!-- Blood Test group -->
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Blood Test</span>
+          </div>
+          <div class="flex items-start gap-3">
+            <button class="mt-0.5 h-5 w-5 rounded-full border-2 border-gray-300 hover:border-indigo-400 flex-shrink-0"></button>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Get fasting blood test</p>
+              <p class="text-xs text-gray-500 mt-0.5">Check cholesterol and blood sugar at a pathology clinic.</p>
+              <p class="text-xs text-amber-600 mt-1 font-medium">Due 22 May 2026</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Referral group -->
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">Referral</span>
+          </div>
+          <div class="flex items-start gap-3">
+            <button class="mt-0.5 h-5 w-5 rounded-full border-2 border-gray-300 hover:border-indigo-400 flex-shrink-0"></button>
+            <div>
+              <p class="text-sm font-medium text-gray-900">See cardiologist</p>
+              <p class="text-xs text-gray-500 mt-0.5">Referral to Dr. Chen at City Heart Clinic.</p>
+              <p class="text-xs text-gray-400 mt-1">Due 19 Jun 2026</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lifestyle group -->
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Lifestyle</span>
+          </div>
+          <div class="flex items-start gap-3">
+            <button class="mt-0.5 h-5 w-5 rounded-full border-2 border-gray-300 hover:border-indigo-400 flex-shrink-0"></button>
+            <div>
+              <p class="text-sm font-medium text-gray-900">Walk 30 minutes daily</p>
+              <p class="text-xs text-gray-500 mt-0.5">Brisk walk every day to help lower blood pressure.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Recent Consultations -->
+    <section>
+      <h2 class="text-base font-semibold text-gray-900 mb-3">Recent Consultations</h2>
+      <div class="space-y-2.5">
+        <a href="patient-consultation-detail.html" class="flex items-start justify-between bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 transition-all cursor-pointer">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-gray-900">1 May 2026</p>
+            <p class="text-xs text-gray-400 mt-1">You came in for your annual check-up. Your blood pressure was slightly higher than we'd like…</p>
+          </div>
+          <svg class="w-4 h-4 text-gray-300 flex-shrink-0 ml-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#" class="flex items-start justify-between bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 transition-all cursor-pointer">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-gray-900">14 Apr 2026</p>
+            <p class="text-xs text-gray-400 mt-1">You came in with mild respiratory symptoms. Dr. Mitchell confirmed this was a viral upper…</p>
+          </div>
+          <svg class="w-4 h-4 text-gray-300 flex-shrink-0 ml-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </a>
+        <a href="patient-consultations.html" class="block text-sm text-indigo-600 hover:underline text-center pt-1">View all consultations</a>
+      </div>
+    </section>
+
+    <!-- Medications -->
+    <section>
+      <h2 class="text-base font-semibold text-gray-900 mb-3">My Medications</h2>
+      <div class="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+        <div class="px-4 py-3.5">
+          <p class="text-sm font-medium text-gray-900">Aspirin</p>
+          <p class="text-xs text-gray-400 mt-0.5">100mg · Once daily with food</p>
+        </div>
+        <div class="px-4 py-3.5">
+          <p class="text-sm font-medium text-gray-900">Ramipril</p>
+          <p class="text-xs text-gray-400 mt-0.5">5mg · Once daily in the morning</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

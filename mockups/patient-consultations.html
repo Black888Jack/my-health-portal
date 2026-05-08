@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consultations — Health Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+  <header class="bg-white border-b border-gray-200 px-5 py-4 flex items-center justify-between sticky top-0 z-10">
+    <div class="flex items-center gap-2"><div class="w-6 h-6 bg-indigo-600 rounded-md flex items-center justify-center"><svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg></div><span class="font-bold text-gray-900 text-sm">Health Portal</span></div>
+    <nav class="flex items-center gap-5 text-sm">
+      <a href="patient-dashboard.html" class="text-gray-500 hover:text-gray-700">Home</a>
+      <a href="patient-consultations.html" class="font-medium text-indigo-600">Consultations</a>
+      <a href="patient-profile.html" class="text-gray-500 hover:text-gray-700">Profile</a>
+    </nav>
+  </header>
+  <main class="max-w-2xl mx-auto px-4 py-8">
+    <h1 class="text-xl font-bold text-gray-900 mb-6">My Consultations</h1>
+    <div class="space-y-3">
+      <a href="patient-consultation-detail.html" class="flex items-start justify-between bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 transition-all cursor-pointer">
+        <div><p class="text-sm font-medium text-gray-900">1 May 2026</p><p class="text-xs text-gray-400 mt-1">You came in for your annual check-up. Your blood pressure was slightly higher than we'd like…</p></div>
+        <svg class="w-4 h-4 text-gray-300 flex-shrink-0 ml-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#" class="flex items-start justify-between bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 transition-all cursor-pointer">
+        <div><p class="text-sm font-medium text-gray-900">14 April 2026</p><p class="text-xs text-gray-400 mt-1">You came in with mild respiratory symptoms. Dr. Mitchell confirmed a viral upper respiratory…</p></div>
+        <svg class="w-4 h-4 text-gray-300 flex-shrink-0 ml-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#" class="flex items-start justify-between bg-white rounded-xl border border-gray-200 p-4 hover:border-indigo-300 transition-all cursor-pointer">
+        <div><p class="text-sm font-medium text-gray-900">2 January 2026</p><p class="text-xs text-gray-400 mt-1">Routine diabetes monitoring visit. Your HbA1c has improved since last time…</p></div>
+        <svg class="w-4 h-4 text-gray-300 flex-shrink-0 ml-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+  </main>
+</body>
+</html>
