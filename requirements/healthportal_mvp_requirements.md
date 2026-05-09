@@ -59,6 +59,23 @@ patient {
   phone
   medicare_number (optional, display only)
   gp_id (foreign key → GP)
+  priority_follow_up (boolean — GP flags patient for active monitoring)
+  follow_up_note (text, optional — reason for monitoring)
+  follow_up_until (date, optional — review date)
+  created_at
+}
+```
+
+### Medical Condition
+```
+medical_condition {
+  id
+  patient_id
+  name
+  diagnosed_date (optional)
+  notes (optional)
+  is_active (boolean)
+  added_by_gp_id
   created_at
 }
 ```
@@ -137,11 +154,28 @@ medication {
 **Layout:** Left sidebar navigation + main content area
 
 **Sidebar items:**
-- My Patients
+- Today's Patients / Plans Pending *(default)*
+- Priority Follow Up
+- All Patients
 - (Future: Settings)
 
-**Main content — default view: Patient List**
-- Search patients by name
+**View 1: Today's Patients / Plans Pending** *(default on login)*
+- Two sections:
+  - **Seen Today** — patients with a consultation dated today (any status), so the GP can quickly publish drafts
+  - **Plans Pending** — draft consultations from any date that haven't been published yet
+- Each entry shows: patient name, consultation date, status badge (draft / published), open action item count
+- Click → opens that Patient Detail view
+- Empty state: "No consultations today and no pending drafts."
+
+**View 2: Priority Follow Up**
+- All patients with `priority_follow_up = true`
+- Each card shows: patient name, DOB, follow-up note, follow-up until date (if set), open action item count
+- GP can remove the priority flag directly from this list
+- Empty state: "No patients currently flagged for follow up."
+
+**View 3: All Patients**
+- Full searchable list of every patient linked to this GP
+- Search by name
 - Each patient card shows: name, DOB, last consultation date, number of open action items
 - Click patient → opens Patient Detail view (GP view)
 
@@ -169,6 +203,9 @@ Tabbed layout with 3 tabs:
 - Editable fields: name, DOB, phone, Medicare number
 - Medication list: add/edit/archive medications
 - Each medication: name, dosage, frequency, notes
+- Medical conditions list: add/edit/archive conditions
+- Each condition: name, diagnosed date (optional), notes (optional)
+- **Priority Follow Up toggle:** GP can flag/unflag this patient for monitoring, set a follow-up note, and optionally set a "follow up until" date
 
 ---
 
@@ -249,20 +286,26 @@ Please generate the following in JSON format only, no preamble, no markdown:
 
 **Header:** "Hello [Name]" + date
 
-**Section 1: My Action Plan**
+**Section 1: Active Medical Conditions**
+- All medical conditions where `is_active = true`
+- Each entry: condition name, diagnosed date (if set), notes (if set)
+- Read-only
+- Empty state: "No active conditions on record."
+
+**Section 2: My Action Plan**
 - All active, incomplete action items across all consultations
 - Grouped by category with icons
 - Each item: title, description, due date (if set), checkbox to mark complete
 - Completed items: visually struck through, move to "Completed" section
 - Empty state: "No pending actions. You're all up to date."
 
-**Section 2: Recent Consultations**
+**Section 3: Recent Consultations**
 - Last 3 consultations (published only)
 - Each card: date, GP name, summary preview (first 100 chars)
 - "View all" link → full consultation list
 - Click card → full summary view
 
-**Section 3: My Medications**
+**Section 4: My Medications**
 - List of active medications
 - Each: name, dosage, frequency, notes
 - Read-only
@@ -314,7 +357,9 @@ Please generate the following in JSON format only, no preamble, no markdown:
 ### GP Navigation
 ```
 /gp/login
-/gp/dashboard                        → patient list
+/gp/dashboard                        → today's patients / plans pending (default)
+/gp/dashboard/priority               → priority follow-up list
+/gp/dashboard/all                    → all patients (searchable)
 /gp/patients/:id                     → patient detail (action plan tab default)
 /gp/patients/:id/consultation/new    → new consultation flow
 /gp/patients/:id/consultation/:cid   → view existing consultation

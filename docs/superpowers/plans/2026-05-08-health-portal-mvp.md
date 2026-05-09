@@ -30,7 +30,9 @@
 | `src/components/auth/LoginForm.tsx` | Email/password login form |
 | `src/components/gp/GPSidebar.tsx` | Left nav for GP layout |
 | `src/components/gp/PatientCard.tsx` | Patient summary card |
-| `src/components/gp/PatientList.tsx` | Searchable patient list |
+| `src/components/gp/PatientList.tsx` | Searchable patient list (All Patients view) |
+| `src/components/gp/TodaysPatientsView.tsx` | Today's consultations + pending drafts |
+| `src/components/gp/PriorityFollowUpView.tsx` | Patients flagged for follow-up |
 | `src/components/gp/ActionPlanTab.tsx` | Action plan CRUD (GP view) |
 | `src/components/gp/ConsultationsTab.tsx` | Consultation list + New button |
 | `src/components/gp/PatientProfileTab.tsx` | Patient profile edit + medications |
@@ -38,11 +40,14 @@
 | `src/components/patient/ActionPlanSection.tsx` | Patient action items (read + complete) |
 | `src/components/patient/RecentConsultations.tsx` | Last 3 consultation cards |
 | `src/components/patient/MedicationList.tsx` | Active medications (read-only) |
+| `src/components/patient/MedicalConditionsList.tsx` | Active medical conditions (read-only) |
 | `src/app/layout.tsx` | Root HTML shell |
 | `src/app/page.tsx` | Root redirect by role |
 | `src/app/login/page.tsx` | Shared login page |
 | `src/app/gp/layout.tsx` | GP layout with sidebar |
-| `src/app/gp/dashboard/page.tsx` | GP patient list |
+| `src/app/gp/dashboard/page.tsx` | GP default — today's patients + plans pending |
+| `src/app/gp/dashboard/priority/page.tsx` | GP priority follow-up list |
+| `src/app/gp/dashboard/all/page.tsx` | GP all patients (searchable) |
 | `src/app/gp/patients/[id]/page.tsx` | Patient detail with tabs |
 | `src/app/gp/patients/[id]/consultation/new/page.tsx` | New consultation wizard |
 | `src/app/gp/patients/[id]/consultation/[cid]/page.tsx` | GP consultation view |
@@ -61,6 +66,8 @@
 | `src/app/api/action-plan/[id]/route.ts` | PATCH / DELETE item |
 | `src/app/api/medications/route.ts` | GET / POST medications |
 | `src/app/api/medications/[id]/route.ts` | PATCH medication |
+| `src/app/api/medical-conditions/route.ts` | GET / POST medical conditions |
+| `src/app/api/medical-conditions/[id]/route.ts` | PATCH / DELETE medical condition |
 | `supabase/migrations/20260508000001_initial_schema.sql` | All tables + indexes |
 | `supabase/migrations/20260508000002_rls_policies.sql` | Row Level Security |
 | `supabase/seed.sql` | Test accounts + seed data |
@@ -241,10 +248,14 @@ CREATE TABLE patients (
   medicare_number TEXT,
   gp_id UUID NOT NULL REFERENCES profiles(id),
   user_id UUID REFERENCES auth.users(id),
+  priority_follow_up BOOLEAN NOT NULL DEFAULT FALSE,
+  follow_up_note TEXT,
+  follow_up_until DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX patients_gp_id_idx ON patients(gp_id);
+CREATE INDEX patients_priority_follow_up_idx ON patients(gp_id, priority_follow_up);
 
 -- Consultations
 CREATE TABLE consultations (
@@ -296,6 +307,20 @@ CREATE TABLE medications (
 );
 
 CREATE INDEX medications_patient_id_idx ON medications(patient_id);
+
+-- Medical conditions
+CREATE TABLE medical_conditions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  diagnosed_date DATE,
+  notes TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  added_by_gp_id UUID NOT NULL REFERENCES profiles(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX medical_conditions_patient_id_idx ON medical_conditions(patient_id);
 
 -- Auto-update updated_at on action_plan_items
 CREATE OR REPLACE FUNCTION update_updated_at()
@@ -468,7 +493,7 @@ git commit -m "feat: add row level security policies for all tables"
 ```typescript
 // __tests__/lib/types.test.ts
 import type {
-  Profile, Patient, Consultation, ActionPlanItem, Medication,
+  Profile, Patient, Consultation, ActionPlanItem, Medication, MedicalCondition,
   ConsultationSummaryResult, ActionCategory, Role, ConsultationStatus
 } from '@/lib/types'
 
@@ -543,6 +568,20 @@ export interface Patient {
   medicare_number: string | null
   gp_id: string
   user_id: string | null
+  priority_follow_up: boolean
+  follow_up_note: string | null
+  follow_up_until: string | null
+  created_at: string
+}
+
+export interface MedicalCondition {
+  id: string
+  patient_id: string
+  name: string
+  diagnosed_date: string | null
+  notes: string | null
+  is_active: boolean
+  added_by_gp_id: string
   created_at: string
 }
 
@@ -2226,7 +2265,7 @@ git commit -m "feat: add medications API routes"
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, LogOut } from 'lucide-react'
+import { Users, Star, CalendarClock, LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
@@ -2241,7 +2280,9 @@ export function GPSidebar() {
   }
 
   const navItems = [
-    { href: '/gp/dashboard', label: 'My Patients', icon: Users },
+    { href: '/gp/dashboard', label: "Today / Plans Pending", icon: CalendarClock },
+    { href: '/gp/dashboard/priority', label: 'Priority Follow Up', icon: Star },
+    { href: '/gp/dashboard/all', label: 'All Patients', icon: Users },
   ]
 
   return (
@@ -2304,12 +2345,16 @@ git commit -m "feat: add GP layout with sidebar navigation"
 
 ---
 
-## Task 17: GP Dashboard — Patient List
+## Task 17: GP Dashboard — Today's Patients + All Patients + Priority Follow Up
 
 **Files:**
 - Create: `src/components/gp/PatientCard.tsx`
 - Create: `src/components/gp/PatientList.tsx`
+- Create: `src/components/gp/TodaysPatientsView.tsx`
+- Create: `src/components/gp/PriorityFollowUpView.tsx`
 - Create: `src/app/gp/dashboard/page.tsx`
+- Create: `src/app/gp/dashboard/all/page.tsx`
+- Create: `src/app/gp/dashboard/priority/page.tsx`
 - Create: `__tests__/components/PatientCard.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -2452,22 +2497,135 @@ export function PatientList({ patients }: PatientListProps) {
 }
 ```
 
-- [ ] **Step 5: Create `src/app/gp/dashboard/page.tsx`**
+- [ ] **Step 5: Create `src/app/gp/dashboard/page.tsx`** *(Today's Patients / Plans Pending)*
 
 ```typescript
 import { createClient } from '@/lib/supabase/server'
-import { PatientList } from '@/components/gp/PatientList'
-import type { PatientWithStats } from '@/lib/types'
+import { TodaysPatientsView } from '@/components/gp/TodaysPatientsView'
 
 export default async function GPDashboard() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const today = new Date().toISOString().split('T')[0]
 
   const { data: profile } = await supabase
     .from('profiles')
     .select('full_name')
     .eq('id', user!.id)
     .single()
+
+  // Consultations dated today (any status)
+  const { data: todaysConsultations } = await supabase
+    .from('consultations')
+    .select('*, patients(full_name, date_of_birth)')
+    .eq('gp_id', user!.id)
+    .eq('date', today)
+    .order('created_at', { ascending: false })
+
+  // All drafts not from today (plans pending)
+  const { data: pendingDrafts } = await supabase
+    .from('consultations')
+    .select('*, patients(full_name, date_of_birth)')
+    .eq('gp_id', user!.id)
+    .eq('status', 'draft')
+    .neq('date', today)
+    .order('date', { ascending: false })
+
+  return (
+    <div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Today / Plans Pending</h1>
+        <p className="text-gray-500 text-sm mt-1">
+          Welcome back, {profile?.full_name ?? 'Doctor'}
+        </p>
+      </div>
+      <TodaysPatientsView
+        todaysConsultations={todaysConsultations ?? []}
+        pendingDrafts={pendingDrafts ?? []}
+      />
+    </div>
+  )
+}
+```
+
+- [ ] **Step 6: Create `src/components/gp/TodaysPatientsView.tsx`**
+
+```typescript
+import Link from 'next/link'
+import { format } from 'date-fns'
+import { Badge } from '@/components/ui/Badge'
+import { Card } from '@/components/ui/Card'
+
+interface ConsultationRow {
+  id: string
+  patient_id: string
+  date: string
+  status: string
+  patients: { full_name: string; date_of_birth: string | null } | null
+}
+
+interface TodaysPatientsViewProps {
+  todaysConsultations: ConsultationRow[]
+  pendingDrafts: ConsultationRow[]
+}
+
+export function TodaysPatientsView({ todaysConsultations, pendingDrafts }: TodaysPatientsViewProps) {
+  const renderRow = (c: ConsultationRow) => (
+    <Link key={c.id} href={`/gp/patients/${c.patient_id}`}>
+      <Card className="hover:border-indigo-300 hover:shadow-md transition-all cursor-pointer">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-semibold text-gray-900">{c.patients?.full_name ?? 'Unknown'}</p>
+            {c.patients?.date_of_birth && (
+              <p className="text-xs text-gray-500">
+                DOB: {format(new Date(c.patients.date_of_birth), 'd MMM yyyy')}
+              </p>
+            )}
+            <p className="text-xs text-gray-400 mt-1">{format(new Date(c.date), 'd MMM yyyy')}</p>
+          </div>
+          <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+            c.status === 'draft' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+          }`}>
+            {c.status === 'draft' ? 'Draft' : 'Published'}
+          </span>
+        </div>
+      </Card>
+    </Link>
+  )
+
+  return (
+    <div className="space-y-8">
+      <section>
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Seen Today</h2>
+        {todaysConsultations.length === 0 ? (
+          <p className="text-sm text-gray-400">No consultations today.</p>
+        ) : (
+          <div className="space-y-3">{todaysConsultations.map(renderRow)}</div>
+        )}
+      </section>
+      <section>
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Plans Pending</h2>
+        {pendingDrafts.length === 0 ? (
+          <p className="text-sm text-gray-400">No pending drafts.</p>
+        ) : (
+          <div className="space-y-3">{pendingDrafts.map(renderRow)}</div>
+        )}
+      </section>
+    </div>
+  )
+}
+```
+
+- [ ] **Step 7: Create `src/app/gp/dashboard/all/page.tsx`** *(All Patients — searchable)*
+
+```typescript
+import { createClient } from '@/lib/supabase/server'
+import { PatientList } from '@/components/gp/PatientList'
+import type { PatientWithStats } from '@/lib/types'
+
+export default async function AllPatientsPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
 
   const { data: rawPatients } = await supabase
     .from('patients')
@@ -2497,10 +2655,7 @@ export default async function GPDashboard() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">My Patients</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          Welcome back, {profile?.full_name ?? 'Doctor'}
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900">All Patients</h1>
       </div>
       <PatientList patients={patients} />
     </div>
@@ -2508,7 +2663,129 @@ export default async function GPDashboard() {
 }
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [ ] **Step 8: Create `src/app/gp/dashboard/priority/page.tsx`** *(Priority Follow Up)*
+
+```typescript
+import { createClient } from '@/lib/supabase/server'
+import { PriorityFollowUpView } from '@/components/gp/PriorityFollowUpView'
+import type { PatientWithStats } from '@/lib/types'
+
+export default async function PriorityFollowUpPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const { data: rawPatients } = await supabase
+    .from('patients')
+    .select(`
+      *,
+      consultations(date, status),
+      action_plan_items(id, is_completed, is_active)
+    `)
+    .eq('gp_id', user!.id)
+    .eq('priority_follow_up', true)
+    .order('follow_up_until', { ascending: true, nullsFirst: false })
+
+  const patients: PatientWithStats[] = (rawPatients ?? []).map(p => {
+    const published = (p.consultations ?? []).filter((c: { status: string }) => c.status === 'published')
+    const sorted = published.sort((a: { date: string }, b: { date: string }) =>
+      new Date(b.date).getTime() - new Date(a.date).getTime()
+    )
+    const openItems = (p.action_plan_items ?? []).filter(
+      (i: { is_completed: boolean; is_active: boolean }) => !i.is_completed && i.is_active
+    )
+    return {
+      ...p,
+      last_consultation_date: sorted[0]?.date ?? null,
+      open_action_item_count: openItems.length,
+    }
+  })
+
+  return (
+    <div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Priority Follow Up</h1>
+        <p className="text-gray-500 text-sm mt-1">Patients you're actively monitoring.</p>
+      </div>
+      <PriorityFollowUpView patients={patients} />
+    </div>
+  )
+}
+```
+
+- [ ] **Step 9: Create `src/components/gp/PriorityFollowUpView.tsx`**
+
+```typescript
+'use client'
+
+import Link from 'next/link'
+import { format } from 'date-fns'
+import { Card } from '@/components/ui/Card'
+import { ClipboardList, Star } from 'lucide-react'
+import type { PatientWithStats } from '@/lib/types'
+
+interface PriorityFollowUpViewProps {
+  patients: PatientWithStats[]
+}
+
+export function PriorityFollowUpView({ patients }: PriorityFollowUpViewProps) {
+  async function handleRemoveFlag(patientId: string) {
+    await fetch(`/api/patients/${patientId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ priority_follow_up: false, follow_up_note: null, follow_up_until: null }),
+    })
+    window.location.reload()
+  }
+
+  if (patients.length === 0) {
+    return (
+      <Card>
+        <p className="text-sm text-gray-500 text-center py-4">
+          No patients currently flagged for follow up.
+        </p>
+      </Card>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {patients.map(p => (
+        <Card key={p.id} className="hover:border-indigo-300 transition-all">
+          <div className="flex items-start justify-between gap-4">
+            <Link href={`/gp/patients/${p.id}`} className="flex-1 min-w-0">
+              <p className="font-semibold text-gray-900">{p.full_name}</p>
+              {p.date_of_birth && (
+                <p className="text-xs text-gray-500">DOB: {format(new Date(p.date_of_birth), 'd MMM yyyy')}</p>
+              )}
+              {p.follow_up_note && (
+                <p className="text-sm text-gray-600 mt-1">{p.follow_up_note}</p>
+              )}
+              {p.follow_up_until && (
+                <p className="text-xs text-amber-600 mt-0.5">
+                  Review by {format(new Date(p.follow_up_until), 'd MMM yyyy')}
+                </p>
+              )}
+              <span className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                <ClipboardList className="h-3 w-3" />
+                {p.open_action_item_count} open actions
+              </span>
+            </Link>
+            <button
+              onClick={() => handleRemoveFlag(p.id)}
+              title="Remove from follow up"
+              className="text-amber-500 hover:text-gray-400 transition-colors flex-shrink-0 mt-1"
+            >
+              <Star className="h-4 w-4 fill-current" />
+            </button>
+          </div>
+        </Card>
+      ))}
+    </div>
+  )
+}
+```
+
+- [ ] **Step 10: Run tests to verify they pass**
 
 ```bash
 npm test -- __tests__/components/PatientCard.test.tsx
@@ -2516,11 +2793,11 @@ npm test -- __tests__/components/PatientCard.test.tsx
 
 Expected: PASS — 3 tests
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 11: Commit**
 
 ```bash
-git add src/components/gp/PatientCard.tsx src/components/gp/PatientList.tsx src/app/gp/dashboard/ __tests__/components/PatientCard.test.tsx
-git commit -m "feat: add GP dashboard with searchable patient list"
+git add src/components/gp/ src/app/gp/dashboard/ __tests__/components/PatientCard.test.tsx
+git commit -m "feat: add GP dashboard with today's patients, priority follow-up, and all patients views"
 ```
 
 ---
@@ -3455,6 +3732,7 @@ git commit -m "feat: add 4-step new consultation wizard with AI generation and p
 - Create: `src/components/patient/ActionPlanSection.tsx`
 - Create: `src/components/patient/RecentConsultations.tsx`
 - Create: `src/components/patient/MedicationList.tsx`
+- Create: `src/components/patient/MedicalConditionsList.tsx`
 - Create: `src/app/patient/dashboard/page.tsx`
 - Create: `__tests__/components/ActionPlanSection.test.tsx`
 
@@ -3735,7 +4013,54 @@ export function MedicationList({ patientId }: MedicationListProps) {
 }
 ```
 
-- [ ] **Step 6: Create `src/app/patient/layout.tsx`**
+- [ ] **Step 6: Create `src/components/patient/MedicalConditionsList.tsx`**
+
+```typescript
+'use client'
+
+import { useState, useEffect } from 'react'
+import { format } from 'date-fns'
+import { Card } from '@/components/ui/Card'
+import type { MedicalCondition } from '@/lib/types'
+
+interface MedicalConditionsListProps {
+  patientId: string
+}
+
+export function MedicalConditionsList({ patientId }: MedicalConditionsListProps) {
+  const [conditions, setConditions] = useState<MedicalCondition[]>([])
+
+  useEffect(() => {
+    fetch(`/api/medical-conditions?patient_id=${patientId}`)
+      .then(r => r.json())
+      .then(setConditions)
+  }, [patientId])
+
+  if (conditions.length === 0) {
+    return <Card><p className="text-sm text-gray-500 text-center py-4">No active conditions on record.</p></Card>
+  }
+
+  return (
+    <Card padding="sm">
+      <ul className="divide-y divide-gray-100">
+        {conditions.map(c => (
+          <li key={c.id} className="py-3 first:pt-0 last:pb-0">
+            <p className="text-sm font-medium text-gray-900">{c.name}</p>
+            {c.diagnosed_date && (
+              <p className="text-xs text-gray-500 mt-0.5">
+                Diagnosed {format(new Date(c.diagnosed_date), 'd MMM yyyy')}
+              </p>
+            )}
+            {c.notes && <p className="text-xs text-gray-400 mt-0.5">{c.notes}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+```
+
+- [ ] **Step 8: Create `src/app/patient/layout.tsx`**
 
 ```typescript
 import Link from 'next/link'
@@ -3768,7 +4093,7 @@ export default async function PatientLayout({ children }: { children: React.Reac
 }
 ```
 
-- [ ] **Step 7: Create `src/app/patient/dashboard/page.tsx`**
+- [ ] **Step 9: Create `src/app/patient/dashboard/page.tsx`**
 
 ```typescript
 import { createClient } from '@/lib/supabase/server'
@@ -3776,6 +4101,7 @@ import { format } from 'date-fns'
 import { ActionPlanSection } from '@/components/patient/ActionPlanSection'
 import { RecentConsultations } from '@/components/patient/RecentConsultations'
 import { MedicationList } from '@/components/patient/MedicationList'
+import { MedicalConditionsList } from '@/components/patient/MedicalConditionsList'
 
 export default async function PatientDashboard() {
   const supabase = await createClient()
@@ -3801,6 +4127,11 @@ export default async function PatientDashboard() {
       </div>
 
       <section>
+        <h2 className="text-base font-semibold text-gray-900 mb-3">Active Medical Conditions</h2>
+        {patient ? <MedicalConditionsList patientId={patient.id} /> : null}
+      </section>
+
+      <section>
         <h2 className="text-base font-semibold text-gray-900 mb-3">My Action Plan</h2>
         {patient ? <ActionPlanSection patientId={patient.id} /> : <p className="text-sm text-gray-500">No record found.</p>}
       </section>
@@ -3819,7 +4150,7 @@ export default async function PatientDashboard() {
 }
 ```
 
-- [ ] **Step 8: Run tests to verify they pass**
+- [ ] **Step 10: Run tests to verify they pass**
 
 ```bash
 npm test -- __tests__/components/ActionPlanSection.test.tsx
@@ -3827,11 +4158,11 @@ npm test -- __tests__/components/ActionPlanSection.test.tsx
 
 Expected: PASS — 3 tests
 
-- [ ] **Step 9: Commit**
+- [ ] **Step 11: Commit**
 
 ```bash
 git add src/app/patient/ src/components/patient/ __tests__/components/ActionPlanSection.test.tsx
-git commit -m "feat: add patient layout and dashboard with action plan, consultations, medications"
+git commit -m "feat: add patient layout and dashboard with medical conditions, action plan, consultations, medications"
 ```
 
 ---
@@ -4181,6 +4512,16 @@ INSERT INTO medications (patient_id, name, dosage, frequency, added_by_gp_id) VA
     'Once daily in the morning',
     '00000000-0000-0000-0000-000000000001'
   );
+
+-- Seed medical conditions
+INSERT INTO medical_conditions (patient_id, name, diagnosed_date, notes, added_by_gp_id) VALUES
+  (
+    '00000000-0000-0000-0000-000000000010',
+    'Hypertension',
+    CURRENT_DATE - INTERVAL '30 days',
+    'Mild — being managed with Ramipril and lifestyle changes.',
+    '00000000-0000-0000-0000-000000000001'
+  );
 ```
 
 - [ ] **Step 2: Apply seed data**
@@ -4193,7 +4534,7 @@ This runs all migrations then `seed.sql`. Expected: no errors.
 
 - [ ] **Step 3: Verify seed accounts work**
 
-Start the dev server and log in with `gp@test.com / test1234` — should land on GP dashboard showing James Okafor. Log in with `patient@test.com / test1234` — should land on patient dashboard with 3 action items and 2 medications.
+Start the dev server and log in with `gp@test.com / test1234` — should land on GP dashboard (Today view) showing no consultations today and no pending drafts. Log in with `patient@test.com / test1234` — should land on patient dashboard showing Hypertension under Active Medical Conditions, 3 action items, and 2 medications.
 
 - [ ] **Step 4: Commit**
 
@@ -4213,17 +4554,20 @@ git commit -m "feat: add seed data with GP and patient test accounts"
 | GP email/password login + role redirect | Task 9, 7 |
 | Session persistence | Task 6 (Supabase handles cookies) |
 | Forgot password flow | Task 9 |
-| GP patient list with search | Task 17 |
+| GP: Today's Patients / Plans Pending default view | Task 17 |
+| GP: Priority Follow Up view with flag/unflag | Task 17 |
+| GP: All Patients searchable list | Task 17 |
 | Patient card: name, DOB, last consult date, open items | Task 17 |
 | Action plan tab: add/edit/complete/archive | Task 18 |
 | Consultations tab + New button | Task 18 |
-| Patient profile tab: edit + medications | Task 18 |
+| Patient profile tab: edit + medications + conditions + follow-up flag | Task 18 |
 | New consultation Step 1: paste notes | Task 19 |
 | New consultation Step 2: AI generation with loading state | Task 19 |
 | New consultation Step 3: review summary, action items, medications | Task 19 |
 | New consultation Step 4: publish with confirmation modal | Task 19 |
 | AI error handling: retry / manual fallback | Task 19 |
 | Raw notes never shown to patient (RLS) | Task 4, 13 |
+| Patient dashboard: active medical conditions | Task 20 |
 | Patient dashboard: action plan grouped by category | Task 20 |
 | Patient dashboard: recent 3 consultations | Task 20 |
 | Patient dashboard: medications read-only | Task 20 |
@@ -4232,7 +4576,7 @@ git commit -m "feat: add seed data with GP and patient test accounts"
 | Patient consultation detail: summary + items | Task 21 |
 | Patient profile: name, DOB, GP name, Medicare | Task 22 |
 | Seed accounts gp@test.com + patient@test.com | Task 23 |
-| Seed: 1 published consultation, 3 items, 2 medications | Task 23 |
+| Seed: 1 published consultation, 3 items, 2 medications, 1 condition | Task 23 |
 | Role-based routing enforcement | Task 7 |
 | GP cannot see other GPs' patients (RLS) | Task 4 |
 
